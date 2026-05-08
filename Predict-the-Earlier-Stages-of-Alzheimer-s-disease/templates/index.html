@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alzheimer's Early Detection</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --navy-900: #0d1f3c;
+      --navy-800: #132a4e;
+      --navy-700: #1a3a6a;
+      --navy-600: #1e4d8c;
+      --navy-500: #2563b0;
+      --navy-400: #3d7ec9;
+
+      --teal-600: #0a8a7a;
+      --teal-500: #0fb8a2;
+      --teal-400: #34cdb8;
+      --teal-200: #b2f0e8;
+
+      --bg:       #edf2fb;
+      --card:     rgba(255,255,255,0.82);
+      --border:   rgba(100,160,230,0.22);
+      --border-s: rgba(100,160,230,0.42);
+      --txt-h:    #0d1f3c;
+      --txt-m:    #1a3a6a;
+      --txt-l:    #6494c8;
+
+      --shadow-lg: 0 20px 60px rgba(13,31,60,0.13);
+      --r:  18px;
+      --rs: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--txt-h);
+    }
+
+    /* Mesh background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 60% at 8%  5%,  rgba(61,126,201,0.22) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 50% at 92% 8%,  rgba(15,184,162,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 55% at 78% 92%, rgba(37,99,176,0.16) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 45% at 5%  88%, rgba(52,205,184,0.14) 0%, transparent 60%);
+    }
+
+    .blob {
+      position: fixed; border-radius: 50%; filter: blur(90px);
+      opacity: 0.28; z-index: 0; pointer-events: none;
+      animation: bfloat 14s ease-in-out infinite;
+    }
+    .b1 { width: 520px; height: 520px; background: #5b9ee0; top: -140px; left: -120px; animation-delay: 0s; }
+    .b2 { width: 380px; height: 380px; background: #34cdb8; bottom: -100px; right: -80px; animation-delay: -5s; }
+    .b3 { width: 260px; height: 260px; background: #3d7ec9; top: 35%; left: 55%; animation-delay: -10s; }
+
+    @keyframes bfloat {
+      0%,100% { transform: translate(0,0) scale(1); }
+      40%      { transform: translate(28px,-18px) scale(1.06); }
+      70%      { transform: translate(-18px,24px) scale(0.96); }
+    }
+
+    /* Page shell — 3 rows: header / main / footer */
+    .page {
+      position: relative; z-index: 1;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 0 40px;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 18px 0 12px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .site-tag {
+      display: inline-block;
+      background: linear-gradient(135deg, rgba(61,126,201,0.14), rgba(15,184,162,0.12));
+      border: 1px solid var(--border-s);
+      border-radius: 100px;
+      padding: 3px 14px;
+      font-size: 0.70rem; font-weight: 700;
+      letter-spacing: 0.10em; text-transform: uppercase;
+      color: var(--navy-600); margin-bottom: 8px;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 700;
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-500) 45%, var(--teal-500) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; line-height: 1.2; margin-bottom: 4px;
+    }
+
+    .subtitle { font-size: 0.84rem; color: var(--txt-m); }
+
+    /* ── Main 2-column grid ── */
+    main {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 20px;
+      min-height: 0;
+      padding-bottom: 16px;
+    }
+
+    /* ── Glass card ── */
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255,255,255,0.90);
+      border-radius: var(--r);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─────────────────────────────────────────
+       LEFT: Form card
+    ───────────────────────────────────────── */
+    .form-card { height: 100%; }
+
+    .form-head {
+      background: linear-gradient(135deg, rgba(219,234,254,0.55), rgba(178,240,232,0.30));
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex; align-items: center; gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .head-icon {
+      width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--navy-500), var(--teal-500));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 14px rgba(13,31,60,0.22);
+    }
+
+    .head-text h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.10rem; font-weight: 700; color: var(--txt-h); margin-bottom: 1px;
+    }
+    .head-text p { font-size: 0.75rem; color: var(--txt-m); }
+
+    /* Form body — NO overflow/scroll */
+    .form-body {
+      flex: 1;
+      padding: 18px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* ── Input fields ── */
+    .field { margin-bottom: 0; }
+
+    .fields-group {
+      display: flex; flex-direction: column; gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .d1 { background: linear-gradient(135deg, var(--navy-500), var(--navy-700)); }
+    .d2 { background: linear-gradient(135deg, var(--teal-400), var(--teal-600)); }
+    .d3 { background: linear-gradient(135deg, var(--navy-400), var(--teal-500)); }
+
+    .field-label strong {
+      font-size: 0.855rem; font-weight: 600; color: var(--txt-h); flex: 1;
+    }
+
+    .field-tag {
+      font-size: 0.68rem; font-weight: 600; color: var(--teal-600);
+      background: rgba(15,184,162,0.12); border-radius: 100px;
+      padding: 2px 9px; letter-spacing: 0.04em;
+    }
+
+    .input-wrap { position: relative; }
+
+    .input-wrap svg {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      width: 15px; height: 15px; fill: var(--navy-400); pointer-events: none;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 14px 10px 40px;
+      background: rgba(255,255,255,0.85);
+      border: 1.5px solid rgba(100,160,230,0.28);
+      border-radius: var(--rs);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.90rem; color: var(--txt-h);
+      outline: none; transition: all 0.22s;
+      box-shadow: inset 0 1px 3px rgba(13,31,60,0.05);
+    }
+    input[type="number"]:focus {
+      border-color: var(--teal-400);
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(52,205,184,0.15), inset 0 1px 3px rgba(13,31,60,0.05);
+    }
+    input[type="number"]::placeholder { color: var(--txt-l); }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+    /* ── Preset buttons ── */
+    .preset-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .btn-preset {
+      padding: 9px 10px;
+      border: 1.5px solid;
+      border-radius: var(--rs);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem; font-weight: 600;
+      cursor: pointer; transition: all 0.22s;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      background: rgba(255,255,255,0.72);
+    }
+    .btn-preset span:first-child { font-size: 0.95rem; }
+    .btn-preset span:last-child  { font-size: 0.66rem; font-weight: 400; opacity: 0.80; }
+
+    .preset-healthy { border-color: rgba(16,185,129,0.45); color: #065f46; }
+    .preset-healthy:hover {
+      background: rgba(209,250,229,0.80); border-color: rgba(16,185,129,0.75);
+      transform: translateY(-2px); box-shadow: 0 4px 14px rgba(16,185,129,0.18);
+    }
+    .preset-risk { border-color: rgba(239,68,68,0.40); color: #7f1d1d; }
+    .preset-risk:hover {
+      background: rgba(254,226,226,0.80); border-color: rgba(239,68,68,0.70);
+      transform: translateY(-2px); box-shadow: 0 4px 14px rgba(239,68,68,0.18);
+    }
+
+    /* ── Submit button ── */
+    .btn-submit {
+      width: 100%; padding: 13px;
+      background: linear-gradient(135deg, var(--navy-800) 0%, var(--navy-500) 50%, var(--teal-600) 100%);
+      background-size: 200% 200%;
+      border: none; border-radius: var(--rs);
+      color: #fff; font-family: 'Inter', sans-serif;
+      font-size: 0.93rem; font-weight: 600; letter-spacing: 0.04em;
+      cursor: pointer; transition: all 0.28s;
+      box-shadow: 0 4px 20px rgba(13,31,60,0.28);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-submit:hover {
+      background-position: right center;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(13,31,60,0.36);
+    }
+    .btn-submit:active { transform: translateY(0); }
+
+    /* ─────────────────────────────────────────
+       RIGHT: panel
+    ───────────────────────────────────────── */
+    .right-panel {
+      display: flex; flex-direction: column; gap: 12px; min-height: 0;
+    }
+
+    /* Shared panel head style */
+    .panel-head {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex; align-items: center; gap: 10px;
+      flex-shrink: 0;
+    }
+    .panel-head-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; flex-shrink: 0;
+      box-shadow: 0 2px 10px rgba(13,31,60,0.18);
+    }
+    .panel-head-title {
+      font-size: 0.80rem; font-weight: 700; color: var(--txt-h);
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+
+    /* ── RESULT CARD (right panel, shown after prediction) ── */
+    .result-glass { flex: 1; min-height: 0; }
+
+    .result-head {
+      background: linear-gradient(135deg, rgba(219,234,254,0.55), rgba(178,240,232,0.30));
+    }
+    .result-head .panel-head-icon {
+      background: linear-gradient(135deg, var(--navy-400), var(--teal-500));
+    }
+
+    .result-body {
+      flex: 1; padding: 0 22px 22px;
+      display: flex; flex-direction: column; justify-content: center;
+      overflow: hidden;
+    }
+
+    @keyframes pop {
+      from { opacity: 0; transform: scale(0.93) translateY(12px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .result-inner {
+      border-radius: 14px;
+      padding: 22px 20px 18px;
+      border: 1.5px solid rgba(255,255,255,0.90);
+      box-shadow: 0 6px 28px rgba(13,31,60,0.10);
+      text-align: center;
+      animation: pop 0.45s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .r-low    { background: linear-gradient(135deg, rgba(209,250,229,0.90), rgba(167,243,208,0.70)); }
+    .r-medium { background: linear-gradient(135deg, rgba(254,243,199,0.92), rgba(253,230,138,0.70)); }
+    .r-high   { background: linear-gradient(135deg, rgba(254,226,226,0.92), rgba(252,165,165,0.70)); }
+
+    .r-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.65rem; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase; border-radius: 100px;
+      padding: 3px 12px; margin-bottom: 10px;
+    }
+    .badge-low    { background: rgba(16,185,129,0.18); color: #065f46; }
+    .badge-medium { background: rgba(245,158,11,0.18); color: #78350f; }
+    .badge-high   { background: rgba(239,68,68,0.18);  color: #7f1d1d; }
+
+    .r-pct {
+      font-family: 'Playfair Display', serif;
+      font-size: 3.2rem; font-weight: 700; color: var(--navy-900);
+      line-height: 1; margin-bottom: 2px;
+    }
+
+    .r-sub {
+      font-size: 0.68rem; font-weight: 600; color: var(--txt-l);
+      letter-spacing: 0.10em; text-transform: uppercase; margin-bottom: 14px;
+    }
+
+    .r-track {
+      height: 9px; background: rgba(255,255,255,0.60);
+      border-radius: 100px; overflow: hidden; margin-bottom: 5px;
+    }
+    .r-fill {
+      height: 100%; border-radius: 100px;
+      transition: width 1.2s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .rf-low    { background: linear-gradient(90deg, #6ee7b7, #10b981); }
+    .rf-medium { background: linear-gradient(90deg, #fcd34d, #f59e0b); }
+    .rf-high   { background: linear-gradient(90deg, #fca5a5, #ef4444); }
+
+    .r-scale {
+      display: flex; justify-content: space-between;
+      font-size: 0.66rem; color: var(--txt-m); font-weight: 500;
+      margin-bottom: 14px;
+    }
+
+    .r-msg {
+      font-size: 0.78rem; color: var(--navy-800);
+      line-height: 1.55; text-align: left;
+      background: rgba(255,255,255,0.50);
+      border-radius: 10px; padding: 10px 14px;
+    }
+
+    /* ── AWAITING card (right panel, no prediction yet) ── */
+    .awaiting-glass { flex-shrink: 0; }
+
+    .awaiting-body {
+      padding: 20px 22px;
+      display: flex; align-items: center; gap: 14px;
+    }
+
+    .awaiting-icon {
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(100,148,200,0.18), rgba(52,205,184,0.14));
+      border: 1.5px dashed rgba(100,160,230,0.40);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+    }
+
+    .awaiting-text h3 {
+      font-size: 0.88rem; font-weight: 700; color: var(--txt-h); margin-bottom: 3px;
+    }
+    .awaiting-text p { font-size: 0.74rem; color: var(--txt-m); line-height: 1.45; }
+
+    /* ── INFO / Biomarker reference (right panel, no prediction) ── */
+    .info-glass { flex: 1; min-height: 0; }
+
+    .info-head {
+      background: linear-gradient(135deg, rgba(219,234,254,0.50), rgba(178,240,232,0.28));
+    }
+    .info-head .panel-head-icon {
+      background: linear-gradient(135deg, var(--navy-400), var(--teal-500));
+    }
+
+    .info-body-scroll {
+      flex: 1; overflow-y: auto; padding: 14px 18px;
+      scrollbar-width: none;
+    }
+    .info-body-scroll::-webkit-scrollbar { display: none; }
+
+    .bio-item {
+      display: flex; gap: 11px; align-items: flex-start;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(255,255,255,0.58);
+      border: 1px solid rgba(100,160,230,0.16);
+      margin-bottom: 9px; transition: transform 0.20s, box-shadow 0.20s;
+    }
+    .bio-item:last-child { margin-bottom: 0; }
+    .bio-item:hover { transform: translateX(3px); box-shadow: 0 2px 12px rgba(13,31,60,0.09); }
+
+    .bio-icon {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+    }
+    .bi1 { background: rgba(219,234,254,0.80); }
+    .bi2 { background: rgba(178,240,232,0.80); }
+    .bi3 { background: rgba(191,219,254,0.75); }
+
+    .bio-text h4 { font-size: 0.80rem; font-weight: 700; color: var(--txt-h); margin-bottom: 2px; }
+    .bio-text p  { font-size: 0.72rem; color: var(--txt-m); line-height: 1.45; margin: 0; }
+
+    /* ── Disclaimer ── */
+    .disclaimer {
+      background: rgba(255,255,255,0.58);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--rs);
+      padding: 10px 14px;
+      display: flex; gap: 9px; align-items: flex-start;
+      font-size: 0.72rem; color: var(--txt-m); line-height: 1.5;
+      flex-shrink: 0;
+    }
+    .disclaimer span:first-child { flex-shrink: 0; font-size: 0.90rem; margin-top: 1px; }
+
+    /* ── Footer ── */
+    footer {
+      padding: 8px 0 12px;
+      text-align: center;
+      border-top: 1px solid rgba(100,160,230,0.16);
+      font-size: 0.73rem; color: var(--txt-l);
+      flex-shrink: 0;
+    }
+    footer strong {
+      background: linear-gradient(135deg, var(--navy-700), var(--teal-500));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; font-weight: 700;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+
+<body>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+
+  <div class="page">
+
+    <!-- HEADER -->
+    <header>
+      <div class="site-tag">AI-Powered · Early Detection</div>
+      <h1>Alzheimer's Early Detection System</h1>
+      <p class="subtitle">Ensemble ML analysis of CSF biomarkers for early-stage screening</p>
+    </header>
+
+    <!-- MAIN -->
+    <main>
+
+      <!-- ═══ LEFT: Form (never scrolls) ═══ -->
+      <div class="glass form-card">
+        <div class="form-head">
+          <div class="head-icon">🔬</div>
+          <div class="head-text">
+            <h2>Biomarker Analysis</h2>
+            <p>Enter CSF biomarker values to run prediction</p>
+          </div>
+        </div>
+
+        <div class="form-body">
+          <form action="/predict" method="post" id="pform">
+
+            <div class="fields-group">
+
+              <!-- Cystatin C -->
+              <div class="field">
+                <div class="field-label">
+                  <div class="dot d1"></div>
+                  <strong>Cystatin C</strong>
+                  <span class="field-tag">Protease Inhibitor</span>
+                </div>
+                <div class="input-wrap">
+                  <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zm1 14.93V18h-2v-1.07A8.001 8.001 0 0 1 4 9h2a6 6 0 0 0 12 0h2a8.001 8.001 0 0 1-7 7.93z"/></svg>
+                  <input type="number" step="any" name="Cystatin_C" placeholder="e.g. 9.58" value="{{ cystatin_c or '' }}" required />
+                </div>
+              </div>
+
+              <!-- MMP10 -->
+              <div class="field">
+                <div class="field-label">
+                  <div class="dot d2"></div>
+                  <strong>MMP10</strong>
+                  <span class="field-tag">Matrix Metalloproteinase</span>
+                </div>
+                <div class="input-wrap">
+                  <svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+                  <input type="number" step="any" name="MMP10" placeholder="e.g. -4.07" value="{{ mmp10 or '' }}" required />
+                </div>
+              </div>
+
+              <!-- Tau -->
+              <div class="field">
+                <div class="field-label">
+                  <div class="dot d3"></div>
+                  <strong>Tau Protein</strong>
+                  <span class="field-tag">Neurofibrillary Marker</span>
+                </div>
+                <div class="input-wrap">
+                  <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3zm0 16a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm.5-11H11v6l5.25 3.15.75-1.23-4.5-2.67V8z"/></svg>
+                  <input type="number" step="any" name="tau" placeholder="e.g. 5.15" value="{{ tau or '' }}" required />
+                </div>
+              </div>
+
+            </div><!-- /fields-group -->
+
+            <!-- Quick-fill presets -->
+            <div class="preset-row">
+              <button type="button" class="btn-preset preset-healthy" id="fillHealthy">
+                <span>✅</span>
+                <span>Case 1: Healthy Profile</span>
+              </button>
+              <button type="button" class="btn-preset preset-risk" id="fillRisk">
+                <span>⚠️</span>
+                <span>Case 2: Risk Profile</span>
+              </button>
+            </div>
+
+            <button type="submit" class="btn-submit" id="sbtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M13 3L4 14h7v7l9-11h-7V3z"/></svg>
+              Run Prediction
+            </button>
+
+          </form>
+        </div><!-- /form-body -->
+      </div><!-- /form-card -->
+
+
+      <!-- ═══ RIGHT: Result panel (no scroll ever) ═══ -->
+      <div class="right-panel">
+
+        {% if prediction_text %}
+          {# ── RESULT STATE ── #}
+          {% set raw = prediction_text | replace('Chance of Alzheimer disease ', '') | replace('%', '') | float %}
+
+          <div class="glass result-glass">
+            <div class="panel-head result-head">
+              <div class="panel-head-icon">📊</div>
+              <div>
+                <div class="panel-head-title">Analysis Result</div>
+              </div>
+            </div>
+
+            <div class="result-body">
+              <div class="result-inner {% if raw < 33 %}r-low{% elif raw < 66 %}r-medium{% else %}r-high{% endif %}">
+
+                <div class="r-badge {% if raw < 33 %}badge-low{% elif raw < 66 %}badge-medium{% else %}badge-high{% endif %}">
+                  {% if raw < 33 %}✔ Low Risk{% elif raw < 66 %}⚡ Moderate Risk{% else %}⚠ High Risk{% endif %}
+                </div>
+
+                <div class="r-pct">{{ raw }}%</div>
+                <div class="r-sub">Risk Score</div>
+
+                <div class="r-track">
+                  <div class="r-fill {% if raw < 33 %}rf-low{% elif raw < 66 %}rf-medium{% else %}rf-high{% endif %}"
+                       data-fill="{{ raw }}"></div>
+                </div>
+                <div class="r-scale">
+                  <span>Low</span><span>Moderate</span><span>High</span>
+                </div>
+
+                <div class="r-msg">
+                  {% if raw < 33 %}
+                    <strong>No significant signs of Alzheimer's detected.</strong>
+                    Biomarker levels are within normal ranges. Routine monitoring is recommended.
+                  {% elif raw < 66 %}
+                    <strong>Moderate likelihood detected.</strong>
+                    Some biomarker values are elevated. Further clinical evaluation and specialist consultation is advised.
+                  {% else %}
+                    <strong>High likelihood — Potential risk detected.</strong>
+                    Biomarker levels indicate significant neurological risk. Urgent specialist consultation and neurological assessment strongly recommended.
+                  {% endif %}
+                </div>
+
+              </div>
+            </div>
+          </div><!-- /result-glass -->
+
+        {% else %}
+          {# ── AWAITING STATE ── #}
+          <div class="glass awaiting-glass">
+            <div class="awaiting-body">
+              <div class="awaiting-icon">🧠</div>
+              <div class="awaiting-text">
+                <h3>Awaiting Analysis</h3>
+                <p>Enter biomarker values on the left and click <strong>Run Prediction</strong> to see your result here.</p>
+              </div>
+            </div>
+          </div>
+
+          {# ── BIOMARKER REFERENCE ── #}
+          <div class="glass info-glass">
+            <div class="panel-head info-head">
+              <div class="panel-head-icon">📌</div>
+              <div class="panel-head-title">Biomarker Reference</div>
+            </div>
+            <div class="info-body-scroll">
+
+              <div class="bio-item">
+                <div class="bio-icon bi1">🧬</div>
+                <div class="bio-text">
+                  <h4>Cystatin C</h4>
+                  <p>A cysteine protease inhibitor in CSF. Elevated levels are linked to amyloid plaque formation and neuronal damage in Alzheimer's pathology.</p>
+                </div>
+              </div>
+
+              <div class="bio-item">
+                <div class="bio-icon bi2">🔬</div>
+                <div class="bio-text">
+                  <h4>MMP10</h4>
+                  <p>Matrix metalloproteinase-10 regulates extracellular matrix remodeling. Dysregulation correlates with neuroinflammatory processes.</p>
+                </div>
+              </div>
+
+              <div class="bio-item">
+                <div class="bio-icon bi3">🧪</div>
+                <div class="bio-text">
+                  <h4>Tau Protein</h4>
+                  <p>A primary Alzheimer's biomarker. Hyperphosphorylated tau forms neurofibrillary tangles that disrupt neural communication pathways.</p>
+                </div>
+              </div>
+
+              <div class="bio-item">
+                <div class="bio-icon bi1">⚡</div>
+                <div class="bio-text">
+                  <h4>Linear SVM + Logistic Regression</h4>
+                  <p>Both models run in parallel — SVM uses sigmoid-calibrated scores; LR gives probabilistic output. Final result is their average.</p>
+                </div>
+              </div>
+
+            </div>
+          </div><!-- /info-glass -->
+
+        {% endif %}
+
+        <div class="disclaimer">
+          <span>⚠️</span>
+          <span>For <strong>research &amp; screening only</strong>. Not a clinical diagnosis. Always consult a qualified healthcare professional.</span>
+        </div>
+
+      </div><!-- /right-panel -->
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+      <strong>Alzheimer's Early Detection</strong> &nbsp;·&nbsp; AI Biomarker Analysis &nbsp;·&nbsp; Research Use Only
+    </footer>
+
+  </div><!-- /page -->
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+
+      // Animate progress bar
+      const fill = document.querySelector('.r-fill[data-fill]');
+      if (fill) {
+        fill.style.width = '0%';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          fill.style.width = fill.dataset.fill + '%';
+        }));
+      }
+
+      // Quick-fill: Case 1 — Healthy Profile
+      const btnHealthy = document.getElementById('fillHealthy');
+      if (btnHealthy) {
+        btnHealthy.addEventListener('click', () => {
+          document.querySelector('[name="Cystatin_C"]').value = '9.58';
+          document.querySelector('[name="MMP10"]').value     = '-4.07';
+          document.querySelector('[name="tau"]').value       = '5.15';
+        });
+      }
+
+      // Quick-fill: Case 2 — Risk Profile
+      const btnRisk = document.getElementById('fillRisk');
+      if (btnRisk) {
+        btnRisk.addEventListener('click', () => {
+          document.querySelector('[name="Cystatin_C"]').value = '8.36';
+          document.querySelector('[name="MMP10"]').value     = '-3.22';
+          document.querySelector('[name="tau"]').value       = '6.97';
+        });
+      }
+
+      // Submit button loading state
+      const form = document.getElementById('pform');
+      const btn  = document.getElementById('sbtn');
+      if (form && btn) {
+        form.addEventListener('submit', () => {
+          btn.innerHTML = '<span style="display:inline-block;animation:spin .8s linear infinite">⏳</span>&nbsp; Analysing...';
+          btn.style.opacity = '0.80';
+          btn.disabled = true;
+        });
+      }
+
+      // Subtle lift on input focus
+      document.querySelectorAll('.field').forEach(f => {
+        const inp = f.querySelector('input');
+        if (!inp) return;
+        inp.addEventListener('focus', () => { f.style.transition = 'transform .2s'; f.style.transform = 'translateY(-2px)'; });
+        inp.addEventListener('blur',  () => { f.style.transform = 'translateY(0)'; });
+      });
+    });
+  </script>
+</body>
+</html>
