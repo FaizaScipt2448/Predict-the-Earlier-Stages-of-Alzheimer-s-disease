@@ -1,15 +1,14 @@
 import sys
 import os
-import math
 import pickle
 import numpy as np
 from flask import Flask, request, render_template
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# ----------------------------------
-# Compatibility fixes for old sklearn models
-# ----------------------------------
+
+# Compatibility for old sklearn models
+
 import sklearn.preprocessing
 import sklearn.svm
 import sklearn.linear_model
@@ -17,13 +16,13 @@ import sklearn.linear_model
 sys.modules['sklearn.preprocessing.data'] = sklearn.preprocessing
 sys.modules['sklearn.svm.classes'] = sklearn.svm
 sys.modules['sklearn.linear_model.logistic'] = sklearn.linear_model
-# ----------------------------------
+
 app = Flask(__name__)
 
 def sigmoid(x):
-    return 1 / (1 + math.exp(-x))
+    return 1 / (1 + np.exp(-x))
 
-# ----------------------------------
+
 # Load scaler
 with open(os.path.join(BASE_DIR, "scaler.bin"), "rb") as fp:
     scaler = pickle.load(fp)
@@ -36,7 +35,7 @@ with open(os.path.join(BASE_DIR, "LinearSVM.bin"), "rb") as fp:
 with open(os.path.join(BASE_DIR, "LogisticRegression.bin"), "rb") as fp:
     model2 = pickle.load(fp)
 
-# ----------------------------------
+
 @app.route('/')
 def home():
     return render_template('index.html')
@@ -74,4 +73,4 @@ def predict():
 
 # ----------------------------------
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=7860)
